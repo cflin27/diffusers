@@ -14,7 +14,9 @@ docker build --platform linux/arm64 \
 
 If your host uses Ascend Docker Runtime, mount a local Diffusers-format
 FLUX.1-dev checkpoint and expose one device. Replace `0` with the host device
-assigned to the run.
+assigned to the run. This command assumes [Ascend Docker Runtime 26.3.0 or later](https://docs.vllm.ai/projects/ascend/en/latest/getting_started/installation.html#installation-ascend-docker-runtime),
+which mounts the host driver metadata. With an older runtime, mount
+`/usr/local/Ascend/driver/version.info` and `/etc/ascend_install.info` explicitly.
 
 ```sh
 docker run --rm --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 \
@@ -23,10 +25,11 @@ docker run --rm --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 \
   python /opt/diffusers/smoke_test.py /model
 ```
 
-A host using manual device mappings must expose the assigned device and its
-required driver mounts according to its Ascend runtime setup.
+For hosts without Ascend Docker Runtime, see [manual device mapping](https://docs.vllm.ai/projects/ascend/en/latest/getting_started/installation.html#installation-container-without-runtime).
+Restrict the device nodes and driver mounts to the assigned card. On 950DT,
+include the host-specific UMMU and UDMA device nodes.
 
 The smoke test explicitly compiles the transformer with MindIE-SD and checks
-that the backend compiled a graph and the pipeline returned an RGB image.
+that the backend compiled a graph and the pipeline returned an RGB image. This checks functionality only.
 Applications opt in by passing a `MindieSDBackend` instance to `torch.compile`.
 Compilation can increase first-request latency and change fixed-seed outputs.
