@@ -33,3 +33,12 @@ The smoke test explicitly compiles the transformer with MindIE-SD and checks
 that the backend compiled a graph and the pipeline returned an RGB image. This checks functionality only.
 Applications opt in by passing a `MindieSDBackend` instance to `torch.compile`.
 Compilation can increase first-request latency and change fixed-seed outputs.
+
+## NPU initialization errors
+
+If `aclInit` reports `507899` and the host kernel log reports
+`Conflict open udevid`, the driver has rejected device access from the
+container's namespace. `npu-smi` can show no running compute processes while
+this conflict persists. Check the device's container assignment with the
+host administrator, or use a device that passes a native NPU probe with the
+same container mapping.

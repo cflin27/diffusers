@@ -1,22 +1,42 @@
 import argparse
 from pathlib import Path
 
-import torch
-import torch_npu  # noqa: F401 - registers the NPU device
-from mindiesd.compilation import CompilationConfig, MindieSDBackend
-
-from diffusers import FluxPipeline
-
 
 def main():
     parser = argparse.ArgumentParser(description="Generate one FLUX.1 image with MindIE-SD on an Ascend NPU.")
     parser.add_argument("model", type=Path, help="Local directory for a Diffusers-format FLUX.1-dev checkpoint")
     parser.add_argument("--device", default="npu:0", help="Visible NPU device to use")
     args = parser.parse_args()
+    if not args.model.is_dir():
+        parser.error(f"model directory does not exist: {args.model}")
+
+    import torch
+    import torch_npu  # noqa: F401 - registers the NPU device
+
+    try:
+        device = torch.device(args.device)
+    except (RuntimeError, ValueError):
+        parser.error(f"invalid device: {args.device}")
+    if device.type != "npu" or device.index is None:
+        parser.error("--device must be an indexed NPU device, for example npu:0")
+
+    try:
+        count = torch.npu.device_count()
+        if device.index >= count:
+            raise RuntimeError(f"{device} is unavailable ({count} visible NPUs)")
+        torch.npu.set_device(device)
+    except RuntimeError as error:
+        raise RuntimeError(
+            f"Cannot initialize {device}. Check the host driver and the container's NPU device mapping."
+        ) from error
+
+    from mindiesd.compilation import CompilationConfig, MindieSDBackend
+
+    from diffusers import FluxPipeline
 
     pipe = FluxPipeline.from_pretrained(
         str(args.model), dtype=torch.bfloat16, local_files_only=True, use_safetensors=True
-    ).to(args.device)
+    ).to(device)
     pipe.transformer.set_attention_backend("_native_npu")
 
     CompilationConfig.backend_mode = "default"
@@ -37,7 +57,7 @@ def main():
         num_inference_steps=4,
         generator=torch.Generator().manual_seed(42),
     ).images[0]
-    torch.npu.synchronize(args.device)
+    torch.npu.synchronize(device)
 
     if compile_calls == 0:
         raise RuntimeError("MindIE-SD did not compile a graph")
