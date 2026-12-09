@@ -1,4 +1,5 @@
 import argparse
+import re
 from pathlib import Path
 
 
@@ -10,24 +11,21 @@ def main():
     if not args.model.is_dir():
         parser.error(f"model directory does not exist: {args.model}")
 
-    import torch
-    import torch_npu  # noqa: F401 - registers the NPU device
-
-    try:
-        device = torch.device(args.device)
-    except (RuntimeError, ValueError):
-        parser.error(f"invalid device: {args.device}")
-    if device.type != "npu" or device.index is None:
+    if re.fullmatch(r"npu:[0-9]+", args.device) is None:
         parser.error("--device must be an indexed NPU device, for example npu:0")
 
     try:
+        import torch
+        import torch_npu  # noqa: F401 - registers the NPU device
+
+        device = torch.device(args.device)
         count = torch.npu.device_count()
         if device.index >= count:
             raise RuntimeError(f"{device} is unavailable ({count} visible NPUs)")
         torch.npu.set_device(device)
-    except RuntimeError as error:
+    except (ImportError, RuntimeError) as error:
         raise RuntimeError(
-            f"Cannot initialize {device}. Check the host driver and the container's NPU device mapping."
+            f"Cannot initialize {args.device}. Check the host driver and the container's NPU device mapping."
         ) from error
 
     from mindiesd.compilation import CompilationConfig, MindieSDBackend
