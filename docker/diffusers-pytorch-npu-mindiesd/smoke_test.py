@@ -11,17 +11,21 @@ def main():
     if not args.model.is_dir():
         parser.error(f"model directory does not exist: {args.model}")
 
-    if re.fullmatch(r"npu:[0-9]+", args.device) is None:
+    device_match = re.fullmatch(r"npu:([0-9]{1,3})", args.device)
+    if device_match is None:
         parser.error("--device must be an indexed NPU device, for example npu:0")
 
+    device_index = int(device_match[1])
     try:
         import torch
         import torch_npu  # noqa: F401 - registers the NPU device
 
-        device = torch.device(args.device)
         count = torch.npu.device_count()
-        if device.index >= count:
-            raise RuntimeError(f"{device} is unavailable ({count} visible NPUs)")
+        if device_index >= count:
+            raise RuntimeError(f"{args.device} is unavailable ({count} visible NPUs)")
+        device = torch.device("npu", device_index)
+        if device.index != device_index:
+            raise RuntimeError(f"PyTorch cannot represent the ordinal in {args.device}")
         torch.npu.set_device(device)
     except (ImportError, RuntimeError) as error:
         raise RuntimeError(
