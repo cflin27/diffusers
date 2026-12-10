@@ -1,15 +1,16 @@
-# Diffusers on Ascend with MindIE-SD
+# Diffusers on Ascend NPUs
 
-This image packages Diffusers and the optional MindIE-SD compiler. It uses the
-Linux ARM64 CANN 9.2.1 base for Ascend 950 and Python 3.12. The host must have
+This image runs Diffusers on Ascend NPUs with PyTorch and torch-npu. It includes
+MindIE-SD for applications that opt in to compilation. The image uses the Linux
+ARM64 CANN 9.2.1 base for Ascend 950 and Python 3.12. The host must have
 compatible Ascend drivers and a container runtime configured to expose the NPU.
 
 Build from the root of the Diffusers checkout.
 
 ```sh
 docker build --platform linux/arm64 \
-  -f docker/diffusers-pytorch-npu-mindiesd/Dockerfile \
-  -t diffusers-pytorch-npu-mindiesd .
+  -f docker/diffusers-pytorch-npu/Dockerfile \
+  -t diffusers-pytorch-npu .
 ```
 
 If your host uses Ascend Docker Runtime, mount a local Diffusers-format
@@ -21,7 +22,7 @@ which mounts the host driver metadata. With an older runtime, mount
 ```sh
 docker run --rm --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 \
   --mount "type=bind,src=$MODEL_DIR,dst=/model,readonly" \
-  diffusers-pytorch-npu-mindiesd \
+  diffusers-pytorch-npu \
   python /opt/diffusers/smoke_test.py /model
 ```
 

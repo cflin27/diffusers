@@ -7,7 +7,7 @@ ENV PATH="/opt/venv/bin:${PATH}"
 
 ARG PIP_INDEX_URL=https://pypi.org/simple
 
-COPY docker/diffusers-pytorch-npu-mindiesd/requirements.txt /tmp/requirements.txt
+COPY docker/diffusers-pytorch-npu/requirements.txt /tmp/requirements.txt
 # The base image exports CANN's Python modules through PYTHONPATH for runtime.
 RUN python -E -m venv /opt/venv \
     && python -E -m pip install --no-cache-dir -r /tmp/requirements.txt
@@ -18,5 +18,5 @@ RUN python -E -m pip install --no-cache-dir -c /tmp/requirements.txt /tmp/diffus
     && python -E -m pip check \
     && rm -r /tmp/diffusers /tmp/requirements.txt
 
-COPY docker/diffusers-pytorch-npu-mindiesd/smoke_test.py /opt/diffusers/smoke_test.py
+COPY docker/diffusers-pytorch-npu/smoke_test.py /opt/diffusers/smoke_test.py
 CMD ["/bin/bash"]
