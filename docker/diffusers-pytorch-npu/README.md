@@ -14,7 +14,8 @@ docker build --platform linux/arm64 \
 ```
 
 The NPU Docker workflow checks the ARM64 build on pull requests that change
-this image or its workflow. Scheduled runs on `huggingface/diffusers` main
+the image, its workflow, or the Diffusers source and packaging files copied
+into the build. Scheduled runs on `huggingface/diffusers` main
 publish `diffusers/diffusers-pytorch-npu:latest` to Docker Hub. Maintainers can
 also publish by enabling the `publish` input on a manual run from main.
 

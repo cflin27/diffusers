@@ -7,6 +7,12 @@ on:
     paths:
       - "docker/diffusers-pytorch-npu/**"
       - ".github/workflows/build_npu_docker_image.yml"
+      - "src/**"
+      - "LICENSE"
+      - "MANIFEST.in"
+      - "README.md"
+      - "pyproject.toml"
+      - "setup.py"
   workflow_dispatch:
     inputs:
       publish:
