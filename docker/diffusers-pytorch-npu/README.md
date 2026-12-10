@@ -13,6 +13,11 @@ docker build --platform linux/arm64 \
   -t diffusers-pytorch-npu .
 ```
 
+The NPU Docker workflow checks the ARM64 build on pull requests that change
+this image or its workflow. Scheduled runs on `huggingface/diffusers` main
+publish `diffusers/diffusers-pytorch-npu:latest` to Docker Hub. Maintainers can
+also publish by enabling the `publish` input on a manual run from main.
+
 If your host uses Ascend Docker Runtime, mount a local Diffusers-format
 FLUX.1-dev checkpoint and expose one device. Replace `0` with the host device
 assigned to the run. This command assumes [Ascend Docker Runtime 26.3.0 or later](https://docs.vllm.ai/projects/ascend/en/latest/getting_started/installation.html#installation-ascend-docker-runtime),
