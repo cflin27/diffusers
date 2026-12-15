@@ -279,6 +279,28 @@ class TestVarlenAttentionCompile:
 
 
 @is_attention
+@is_torch_compile
+@pytest.mark.parametrize("mask_ndim", [2, 4])
+def test_native_npu_attention_mask_fullgraph(mask_ndim):
+    query = torch.empty(2, 3, 2, 8, device="cpu")
+    key = torch.empty(2, 4, 2, 8, device="cpu")
+    keep_mask = torch.tensor([[True, True, False, False], [True, False, True, True]], device="cpu")
+    mask = keep_mask if mask_ndim == 2 else keep_mask[:, None, None, :]
+    expected = ~keep_mask[:, None, None, :].expand(2, 1, 3, 4)
+    all_valid = torch.ones_like(mask)
+
+    prepare_mask = attention_dispatch._maybe_modify_attn_mask_npu
+    torch.testing.assert_close(prepare_mask(query, key, mask), expected)
+    assert prepare_mask(query, key, all_valid) is None
+
+    compiled = torch.compile(prepare_mask, backend="eager", fullgraph=True)
+    torch.testing.assert_close(compiled(query, key, mask), expected)
+    with torch._dynamo.config.patch(error_on_recompile=True):
+        torch.testing.assert_close(compiled(query, key, all_valid), torch.zeros_like(expected))
+        torch.testing.assert_close(compiled(query, key, mask), expected)
+
+
+@is_attention
 class TestAiterSageHubFallback:
     """`aiter_sage_hub` runs the gfx1201 kernel only on inputs it supports and falls back to native SDPA otherwise.
 

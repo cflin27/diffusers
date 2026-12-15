@@ -2057,8 +2057,8 @@ def _sage_attention_backward_op(
 
 
 def _maybe_modify_attn_mask_npu(query: torch.Tensor, key: torch.Tensor, attn_mask: torch.Tensor | None = None):
-    # Skip Attention Mask if all values are 1, `None` mask can speedup the computation
-    if attn_mask is not None and torch.all(attn_mask != 0):
+    # Skip all-valid masks in eager mode to avoid data-dependent branching during compilation.
+    if attn_mask is not None and not torch.compiler.is_compiling() and torch.all(attn_mask != 0):
         attn_mask = None
 
     # Reshape Attention Mask: [B, Skv] or [B, 1|N, 1, Skv] -> [B, 1|N, Sq, Skv]
